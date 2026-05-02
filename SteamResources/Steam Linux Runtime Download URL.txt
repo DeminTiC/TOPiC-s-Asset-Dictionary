@@ -1,0 +1,2 @@
+这个地址可以下载Steam的Linux Runtime (Sniper)，取自Yet Another Wine Launcher
+https://repo.steampowered.com/steamrt-images-sniper/snapshots/latest-container-runtime-public-beta/
