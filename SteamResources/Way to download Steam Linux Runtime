@@ -1,0 +1,46 @@
+想让 Steam Linux Runtime 的下载速度“飞”起来，可以从这几个方面入手。
+
+###  通用提速：从Steam本身入手，治标又治本
+既然是Steam的文件，用Steam客户端下载时可以直接调整它的配置，能有效提速。
+*   **优化配置文件**：在Steam目录下创建或编辑 `steam_dev.cfg` 文件。根据你用的系统，文件位置可能稍有不同：
+    *   **原生Steam**：`~/.steam/steam/steam_dev.cfg`
+    *   **Flatpak版**：`~/.var/app/com.valvesoftware.Steam/.steam/steam/steam_dev.cfg`
+    
+    在这个文件里加入下面几行命令并保存，然后**重启Steam**就会生效。
+    ```
+    @nClientDownloadEnableHTTP2PlatformLinux 0
+    @fDownloadRateImprovementToAddAnotherConnection 1.0
+    @cMaxInitialDownloadSources 15
+    ```
+    *   `@nClientDownloadEnableHTTP2PlatformLinux 0`：**关闭HTTP2协议**。这是解决Steam下载问题的经典方法，有时反而能提速。
+    *   `@fDownloadRateImprovementToAddAnotherConnection 1.0`：**强制Steam连接到更多服务器**来获取资源。
+    *   `@cMaxInitialDownloadSources 15`：**增加初始连接数**。15是目前看到比较有效的值，你可以自己探索。
+
+*   **优化DNS设置**：Steam下载时会产生大量DNS查询，如果DNS服务器不稳定，速度会一下快一下慢。如果你的系统使用 `systemd-resolved`，可以按下面的方法开启DNS缓存：
+    1.  用编辑器打开配置文件：`sudo nano /etc/systemd/resolved.conf`
+    2.  修改或添加这些行：
+        ```
+        [Resolve]
+        DNS=::1 127.0.0.1
+        Cache=10000
+        DNSSEC=yes
+        ```
+    3.  保存文件后，重启服务：`sudo systemctl restart systemd-resolved`。
+
+###  多线程下载：为单文件下载“开个挂”
+如果你是用浏览器或 `wget` 之类的工具直接从链接下载，那么 `aria2` 就是个“神器”。它能把一个文件拆成好几份同时下载，大大提高速度，还支持断点续传，不怕中断。
+
+*   **安装aria2**：在终端执行 `sudo apt install aria2`（Debian/Ubuntu）或 `sudo pacman -S aria2`（Arch）
+*   **执行下载**：用 `aria2c` 命令，加 `-x` 参数指定线程数，`-s` 参数指定从多少个来源下载，比如：
+    ```bash
+    aria2c -x 16 -s 16 "你的Steam Linux Runtime下载链接"
+    ```
+    这样就能同时用16个线程连接下载，充分利用你的带宽。
+
+###  网络与代理优化：换条路走
+*   **更换下载地区**：这是最简单的一招。在Steam客户端的 `设置` -> `下载` -> `下载地区` 里，可以试试换成韩国、日本或美国这些节点。
+*   **本地网络缓存与代理**：这类工具适合有技术基础、需要全局加速网络的用户。
+    *   Steam已经支持 `SteamCache`，这是一种透明的本地缓存代理服务。如果你有NAS、软路由或闲置的Linux服务器，可以自己搭建或使用社区维护的Docker镜像（如 `steamcache/steamcache`）。
+    此外，如果你使用Clash等代理软件，可以在配置规则里把Steam的域名设置为“直连”或“代理”，避免不必要的绕路。
+
+这些方法你可以从最简单的换下载地区或者修改配置文件开始，一步步试试看，希望你能早日体验到高速下载的快感～
